@@ -1,0 +1,79 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Project {
+  id               String   @id @default(uuid())
+  name             String
+  normalizedName   String
+  members          ProjectMember[]
+  tasks            Task[]
+  statuses         TaskStatus[]
+  createdAt        DateTime @default(now())
+
+  @@index([normalizedName])
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  password  String
+  role      Role
+  projects  ProjectMember[]
+  tasks     Task[]
+}
+
+model ProjectMember {
+  id        String   @id @default(uuid())
+  userId    String
+  projectId String
+  role      Role     // role dentro do projeto
+
+  user      User     @relation(fields: [userId], references: [id])
+  project   Project  @relation(fields: [projectId], references: [id])
+
+  @@unique([userId, projectId], name: "userId_projectId")
+}
+
+model Task {
+  id          String   @id @default(uuid())
+  title       String
+  description String?
+  dueDate     DateTime
+
+  order       Int      @default(0)
+
+  statusId    String
+  status      TaskStatus @relation(fields: [statusId], references: [id])
+
+  project     Project  @relation(fields: [projectId], references: [id])
+  projectId   String
+
+  user        User     @relation(fields: [userId], references: [id])
+  userId      String
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model TaskStatus {
+  id        String   @id @default(uuid())
+  name      String
+  projectId String
+  order     Int
+  project   Project  @relation(fields: [projectId], references: [id])
+  tasks     Task[]
+
+  @@unique([name, projectId]) // evita duplicado no mesmo projeto
+}
+
+enum Role {
+  AUTH
+  MEMBER
+}
